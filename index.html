@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>名刺AR｜株式会社エムコスミック</title>
+<title>日本ポスターAR</title>
 <style>
 html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;overflow:hidden}
 #ar{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
@@ -25,8 +25,8 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,
 #vsound{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.62);color:#fff;font-size:13px;padding:6px 11px;border-radius:15px;pointer-events:none}
 #vmsg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:12px;font-size:14px;color:#fff;pointer-events:none}
 #vurl{background:#fff;color:#2a62c4;font-weight:700;font-size:16px;text-decoration:underline;padding:12px 18px;border-radius:12px;word-break:break-all;text-align:center}
-.cssp{width:732px;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
-.cssp .vbox{width:720px;border:6px solid #555;box-shadow:14px 14px 0 #9a9a9a}
+.cssp{width:912px;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.cssp .vbox{width:900px;border:6px solid #555;box-shadow:14px 14px 0 #9a9a9a}
 .cssp #vv{max-height:none}
 .cssp #vclose{width:76px;height:76px;font-size:48px;top:12px;right:12px}
 .cssp #vsound{font-size:30px;padding:10px 20px;border-radius:30px;left:14px;bottom:14px}
@@ -46,10 +46,10 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,
   </div>
   <a id="vurl" href="https://www.mcosmic.co.jp/" target="_blank" rel="noopener">https://www.mcosmic.co.jp/</a>
 </div>
-<div id="guide" class="hide" aria-live="polite">名刺全体が画面に入るようにかざしてください</div>
+<div id="guide" class="hide" aria-live="polite">ポスター全体が画面に入るようにかざしてください</div>
 <div id="start">
-  <h1>名刺をカメラにかざしてください</h1>
-  <p>スマートフォンのカメラで名刺を映すと、スタッフがごあいさつに登場します。<br>カメラ映像は端末の中だけで処理され、外部には送信されません。</p>
+  <h1>ポスターをカメラにかざしてください</h1>
+  <p>スマートフォンのカメラでポスターを映すと、動画が自動で再生されます。<br>カメラ映像は端末の中だけで処理され、外部には送信されません。</p>
   <button id="go" type="button">カメラを起動する</button>
   <div id="msg" role="status" aria-live="polite"></div>
 </div>
@@ -79,35 +79,35 @@ import * as THREE from "three";
 import { MindARThree } from "mindar-image-three";
 import { CSS3DObject } from "three/addons/renderers/CSS3DRenderer.js";
 
-/* ===== 調整用の設定（名刺の横幅を 1 とした大きさ。原点は名刺の中心、右が+x、上が+y） ===== */
+/* ===== 調整用の設定（ポスターの横幅を 1 とした大きさ。原点はポスターの中心、右が+x、上が+y） ===== */
 const CFG = {
   videoSrc: './video.mp4',                 // 再生する動画（arフォルダに video.mp4 を置く。無い間は仮の映像を表示）
   url: 'https://www.mcosmic.co.jp/',       // タップで開くページ
   urlText: 'https://www.mcosmic.co.jp/',   // 画面に出す文字
 
   /* 動画の見せ方
-       'html3d'  = 普通の動画プレイヤーを、名刺の上に3Dで立たせる（カメラ映像も見える・画質もきれい。おすすめ）
-       'overlay' = 画面に重ねる普通のプレイヤー（名刺には追従しない。いちばん確実）
+       'html3d'  = 普通の動画プレイヤーを、ポスターの上に3Dで立たせる（カメラ映像も見える・画質もきれい。おすすめ）
+       'overlay' = 画面に重ねる普通のプレイヤー（ポスターには追従しない。いちばん確実）
        '3d'      = 動画を3Dの板に貼る（端末によって映らないことがある） */
   videoMode: 'html3d',
 
-  /* ★名刺の面に対する、表示板の角度（度）
-       90 = 名刺からまっすぐ立つ / 60 = 少し後ろに倒れる / 30 = 低く寝かせる / 0 = 名刺にぴったり寝る
-       「後ろ」は名刺の上側（読む人から遠い側）。上から見下ろして構えるなら 30〜45 が見やすい */
-  tilt: 35,
+  /* ★ポスターの面に対する、表示板の角度（度）
+       90 = ポスターからまっすぐ立つ / 60 = 少し後ろに倒れる / 30 = 低く寝かせる / 0 = ポスターにぴったり寝る
+       「後ろ」はポスターの上側（読む人から遠い側）。上から見下ろして構えるなら 30〜45 が見やすい */
+  tilt: 0,
   yaw: 0,                  // 左右の向き（ラジアン）
-  x: 0, y: -0.02,          // 板全体の位置（名刺の中心からのずれ）
+  x: 0, y: -0.02,          // 板全体の位置（ポスターの中心からのずれ）
 
-  buttonX: -0.19,          // 再生ボタンの横位置（0=名刺の中央。電話ボタンと並べるので左に寄せている）
+  buttonX: 0,          // 再生ボタンの横位置（0=ポスターの中央。電話ボタンと並べるので左に寄せている）
   phone: '+81356432313',   // ★電話番号（国際形式。例：03-1234-5678 → '+81312345678'。ハイフンなし）
   phoneLabel: '電話をかける',
   phoneX: 0.19,            // 電話ボタンの横位置（動画を開いたあとは、動画の右横に移る）
   phoneSize: 0.26,         // 電話ボタンの大きさ
   buttonSize: 0.26,        // 再生ボタンの大きさ
-  videoX: 0,               // 動画の横位置（0=名刺の中央。再生ボタンと同じ場所に切り替わって出る）
-  videoWidth: 0.72,        // 動画の横幅
+  videoX: 0,               // 動画の横位置（0=ポスターの中央。再生ボタンと同じ場所に切り替わって出る）
+  videoWidth: 0.90,        // 動画の横幅
 
-  /* 名刺を見失ったあと、何秒だけ表示を続けるか。0 = すぐ消す / 1〜1.5 = 一瞬外れても消えない / 999 = ずっと残す */
+  /* ポスターを見失ったあと、何秒だけ表示を続けるか。0 = すぐ消す / 1〜1.5 = 一瞬外れても消えない / 999 = ずっと残す */
   lostGrace: 1.2,
   smooth: 5                // 追従の強さ（小さいほどブレにくいが、ゆっくり付いてくる。3〜10くらい）
 };
@@ -148,7 +148,7 @@ function buildUI() {
   const solid = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, depthTest: false });
   const hit = (w, h) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false, depthWrite: false })); o.scale.set(w, h, 1); return o; };
 
-  const board = new THREE.Group();                        // 名刺の面から立ち上げる
+  const board = new THREE.Group();                        // ポスターの面から立ち上げる
   const inner = new THREE.Group(); board.add(inner);
   const root = new THREE.Group(); inner.add(root);       // 登場時の拡大
 
@@ -257,14 +257,20 @@ video.addEventListener('loadeddata', () => { videoOK = true; if (ui && video.vid
 video.addEventListener('error', () => { videoOK = false; if (!/見つかりません/.test(videoNote)) videoNote = '動画を再生できません（エラー' + (video.error ? video.error.code : '?') + '）';
   const m = document.getElementById('vmsg'); m.textContent = videoNote; m.style.display = 'flex'; });
 
-/* ---------- 状態 ---------- */
+/* ---------- 状態（画像認識時に動画を自動再生） ---------- */
 let ui = null, vtex = null, vcv = null, vctx = null, panelOpen = false, panelT = 0, popT = 0, clock = 0, muted = true, showing = false;
 let arVisible = false, syncSmooth = () => {}, cssSyncRef = () => {};
 
 function openPanel() {
   panelOpen = true; panelT = 0; ui.panelG.visible = mode3d; ui.btnG.visible = false; ui.layout(lastAspect);   // 再生ボタンは消えて、動画とURLに切り替わる
   if (overlay) document.getElementById('vp').hidden = false;
-  video.muted = muted; const p = video.play(); if (p && p.catch) p.catch(() => {});
+  video.muted = muted;
+  const p = video.play();
+  if (p && p.catch) p.catch(() => {
+    if (panelOpen && video.paused) {
+      document.getElementById('vsound').textContent = 'タップして再生';
+    }
+  });
 }
 function closePanel() {
   if (!ui) return; panelOpen = false; ui.panelG.visible = false; ui.btnG.visible = true; ui.layout(lastAspect);   // ×で、再生ボタンに戻る
@@ -328,6 +334,32 @@ if (overlay || html3d) {   // 普通の動画プレイヤーの操作（動画�
 /* ---------- MindAR ---------- */
 const msg = $('#msg'), go = $('#go'), guide = $('#guide');
 let mindar = null;
+let generatedTargetUrl = null;
+async function resolveTarget() {
+  // If a precompiled target is supplied, prefer it.
+  const response = await fetch('./targets.mind', {cache:'no-store'}).catch(() => null);
+  if (response && response.ok && !/text\/html/i.test(response.headers.get('content-type') || '')) {
+    const bytes = await response.arrayBuffer();
+    if (bytes.byteLength > 0) {
+      generatedTargetUrl = URL.createObjectURL(new Blob([bytes]));
+      return generatedTargetUrl;
+    }
+  }
+  msg.textContent = 'ポスターの認識データを生成しています…';
+  const module = await import('https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js');
+  const Compiler = module.Compiler || window.MINDAR?.IMAGE?.Compiler;
+  if (!Compiler) throw new Error('画像変換機能を読み込めません。READMEの手順でtargets.mindを作成してください。');
+  const img = new Image();
+  img.src = './target.jpg';
+  await img.decode();
+  const compiler = new Compiler();
+  await compiler.compileImageTargets([img], progress => {
+    msg.textContent = '認識データ生成中… ' + Math.round(progress) + '%';
+  });
+  const data = await compiler.exportData();
+  generatedTargetUrl = URL.createObjectURL(new Blob([data]));
+  return generatedTargetUrl;
+}
 
 async function start() {
   go.disabled = true; msg.textContent = '準備しています…';
@@ -336,8 +368,10 @@ async function start() {
     go.disabled = false; return;
   }
   try {
+    const targetUrl = generatedTargetUrl || await resolveTarget();
+    msg.textContent = 'カメラを起動しています…';
     mindar = new MindARThree({
-      container: $('#ar'), imageTargetSrc: './targets.mind',
+      container: $('#ar'), imageTargetSrc: targetUrl,
       filterMinCF: 0.0002, filterBeta: 20,      // 小さいほどブレにくい（その分、動きへの追従は少し遅れます）
       missTolerance: 12, warmupTolerance: 4,    // 見失ったと判断するまでの猶予（フレーム数）
       uiLoading: 'no', uiScanning: 'no', uiError: 'no'
@@ -348,18 +382,19 @@ async function start() {
     const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(.6, 1, 2); scene.add(sun);
     const anchor = mindar.addAnchor(0);
     ui = buildUI();
+    ui.phoneG.visible = false;
     // MindARの位置・向きをそのまま使わず、なめらかに追いかける入れ物に載せる（ブレ対策）
     const smooth = new THREE.Group(); smooth.visible = false; smooth.add(ui.board); scene.add(smooth);
     anchor.group.visible = false;
-    // 動画プレイヤー（HTML）を3Dの向きで名刺の上に立たせる：MindARのCSS用シーンに置く（1000px = 名刺の横幅）
+    // 動画プレイヤー（HTML）を3Dの向きでポスターの上に立たせる：MindARのCSS用シーンに置く（1000px = ポスターの横幅）
     let cssSync = () => {};
     if (html3d) {
       const panelEl = document.createElement('div'); panelEl.className = 'cssp';
-      panelEl.appendChild(document.querySelector('#vp .vbox')); panelEl.appendChild(document.getElementById('vurl'));
+      panelEl.appendChild(document.querySelector('#vp .vbox'));
       const cssRoot = new THREE.Group(), cssTilt = new THREE.Group(), cssYaw = new THREE.Group();
       const cssObj = new CSS3DObject(panelEl); cssObj.visible = false;
       cssTilt.position.set(CFG.x * 1000, CFG.y * 1000, 0); cssTilt.rotation.x = THREE.MathUtils.degToRad(CFG.tilt); cssYaw.rotation.y = CFG.yaw;
-      cssObj.position.set(CFG.videoX * 1000, 20 + 270, 0);        // 板の下端から、動画とURLの高さの半分だけ上
+      cssObj.position.set(CFG.videoX * 1000, 0, 0);        // 板の下端から、動画とURLの高さの半分だけ上
       cssYaw.add(cssObj); cssTilt.add(cssYaw); cssRoot.add(cssTilt); mindar.cssScene.add(cssRoot);
       cssSync = (sm) => {
         cssRoot.position.copy(sm.position); cssRoot.quaternion.copy(sm.quaternion); cssRoot.scale.copy(sm.scale).multiplyScalar(0.001);
@@ -379,7 +414,17 @@ async function start() {
       }
       lostTime = 0;
       anchor.group.matrix.decompose(tp, tq, ts);
-      if (fresh) { smooth.position.copy(tp); smooth.quaternion.copy(tq); smooth.scale.copy(ts); fresh = false; popT = 0; }
+      if (fresh) {
+        smooth.position.copy(tp); smooth.quaternion.copy(tq); smooth.scale.copy(ts);
+        fresh = false; popT = 0;
+        // ターゲットを新たに認識した瞬間に動画を自動再生する。
+        if (!panelOpen) {
+          muted = true;
+          ui.snd.map = ui.sndMuted; ui.snd.needsUpdate = true;
+          document.getElementById('vsound').textContent = '🔇 タップで音を出す';
+          openPanel();
+        }
+      }
       else { const k = 1 - Math.exp(-dt * CFG.smooth); smooth.position.lerp(tp, k); smooth.quaternion.slerp(tq, k); smooth.scale.lerp(ts, k); }
       smooth.visible = true; showing = true;
     };
@@ -392,7 +437,7 @@ async function start() {
       const r = dom.getBoundingClientRect();
       ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, camera);
-      const targets = (panelOpen ? (mode3d ? [ui.closeHit, ui.urlHit, ui.videoHit] : []) : [ui.btnHit]).concat([ui.phoneHit]);
+      const targets = (panelOpen ? (mode3d ? [ui.closeHit, ui.urlHit, ui.videoHit] : []) : [ui.btnHit]);
       const h = ray.intersectObjects(targets, false)[0];
       if (h) onTap(h.object);
     });
@@ -406,7 +451,7 @@ async function start() {
       const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
       update(dt);
       syncSmooth(dt);
-      guide.classList.toggle('hide', showing);   // 何も表示していないときだけ「名刺をかざしてください」を出す
+      guide.classList.toggle('hide', showing);   // 何も表示していないときだけ「ポスターをかざしてください」を出す
       renderer.render(scene, camera);
       if (html3d) { cssSyncRef(); mindar.cssRenderer.render(mindar.cssScene, camera); }
     });
