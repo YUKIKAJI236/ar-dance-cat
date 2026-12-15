@@ -16,6 +16,7 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,
 #msg{min-height:1.4em;font-size:13px;color:#ffe9a8}
 #guide{position:fixed;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));z-index:4;text-align:center;font-size:14px;padding:0 16px;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.8);transition:opacity .4s}
 #guide.hide{opacity:0}
+#dbg{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:7;font:11px/1.5 ui-monospace,Menlo,monospace;color:#9fffb0;background:rgba(0,0,0,.6);padding:6px 8px;border-radius:6px;max-width:calc(100% - 16px);white-space:pre-wrap;word-break:break-all;pointer-events:none}
 #vp{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;box-sizing:border-box;background:transparent;pointer-events:none}
 #vp>*{pointer-events:auto}
 #vp[hidden]{display:none}
@@ -46,6 +47,7 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,
   </div>
   <a id="vurl" href="https://www.mcosmic.co.jp/" target="_blank" rel="noopener">https://www.mcosmic.co.jp/</a>
 </div>
+<div id="dbg"></div>
 <div id="guide" class="hide" aria-live="polite">ポスター全体が画面に入るようにかざしてください</div>
 <div id="start">
   <h1>ポスターをカメラにかざしてください</h1>
@@ -342,6 +344,7 @@ async function resolveTarget() {
     const bytes = await response.arrayBuffer();
     if (bytes.byteLength > 0) {
       generatedTargetUrl = URL.createObjectURL(new Blob([bytes]));
+      window.__tsrc = 'targets.mind を読み込み (' + bytes.byteLength + ' bytes)';
       return generatedTargetUrl;
     }
   }
@@ -358,6 +361,7 @@ async function resolveTarget() {
   });
   const data = await compiler.exportData();
   generatedTargetUrl = URL.createObjectURL(new Blob([data]));
+  window.__tsrc = 'target.jpg から生成(targets.mind が見つからない)';
   return generatedTargetUrl;
 }
 
@@ -372,7 +376,7 @@ async function start() {
     msg.textContent = 'カメラを起動しています…';
     mindar = new MindARThree({
       container: $('#ar'), imageTargetSrc: targetUrl,
-      filterMinCF: 0.0002, filterBeta: 20,      // 小さいほどブレにくい（その分、動きへの追従は少し遅れます）
+      filterMinCF: 0.001, filterBeta: 1000,     // MindAR の標準値
       missTolerance: 12, warmupTolerance: 4,    // 見失ったと判断するまでの猶予（フレーム数）
       uiLoading: 'no', uiScanning: 'no', uiError: 'no'
     });
@@ -447,13 +451,27 @@ async function start() {
     guide.classList.remove('hide');
 
     let last = performance.now();
+    const dbg = $('#dbg'), t0 = performance.now();
+    let dbgAt = 0, dbgErr = '', everFound = false, frames = 0;
     renderer.setAnimationLoop(() => {
       const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
-      update(dt);
-      syncSmooth(dt);
-      guide.classList.toggle('hide', showing);   // 何も表示していないときだけ「ポスターをかざしてください」を出す
-      renderer.render(scene, camera);
-      if (html3d) { cssSyncRef(); mindar.cssRenderer.render(mindar.cssScene, camera); }
+      try {
+        update(dt);
+        syncSmooth(dt);
+        guide.classList.toggle('hide', showing);   // 何も表示していないときだけ「ポスターをかざしてください」を出す
+        renderer.render(scene, camera);
+        if (html3d) { cssSyncRef(); mindar.cssRenderer.render(mindar.cssScene, camera); }
+      } catch (err) { dbgErr = String((err && (err.stack || err.message)) || err).slice(0, 240); }   // 例外が出ても描画を止めない
+      frames++; if (arVisible) everFound = true;
+      if (!everFound && now - t0 > 12000) guide.textContent = 'ポスター全体を、明るい場所で、少し離して映してください';
+      if (now - dbgAt > 400) {
+        dbgAt = now;
+        const v = mindar.video;
+        dbg.textContent = '認識データ: ' + (window.__tsrc || '?') +
+          '\nカメラ: ' + (v ? v.videoWidth + 'x' + v.videoHeight : '?') +
+          '\n認識: ' + (arVisible ? 'あり' : 'なし') + (everFound ? '(一度は認識した)' : '') +
+          '\n経過: ' + Math.round((now - t0) / 1000) + '秒 / フレーム: ' + frames + (dbgErr ? '\nエラー: ' + dbgErr : '');
+      }
     });
   } catch (e) {
     console.error(e);
