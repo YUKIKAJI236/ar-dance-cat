@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ARアクセス案内</title>
+<title>ダンスキャットAR</title>
 <script src="https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 <style>
   :root {
-    --navy: #15243b;
-    --blue: #1a6fe0;
-    --green: #1c8a5f;
-    --paper: #ffffff;
-    --ink: #1b2430;
-    --muted: #5d6b7e;
+    --night: #1d1633;
+    --coral: #ff6b4a;
+    --sun: #ffc83d;
+    --leaf: #1fa37a;
+    --paper: #fffaf0;
+    --ink: #2a2236;
+    --muted: #6f647f;
   }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000;
     font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif; }
@@ -21,108 +22,417 @@
 
   .bar { position: fixed; top: 0; left: 0; right: 0; z-index: 10;
     padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px;
-    background: var(--navy); color: #fff; font-size: 15px; font-weight: 700; }
+    background: var(--night); color: #fff; font-size: 15px; font-weight: 800; letter-spacing: .04em; }
 
   .sheet { position: fixed; left: 12px; right: 12px; z-index: 10;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
     background: var(--paper); color: var(--ink); border-radius: 14px;
     padding: 14px 16px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
-  .status { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: #c7ccd4; flex: none; }
-  .found .dot { background: var(--green); }
-  .addr { margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #c9c2d6; flex: none; }
+  .found .dot { background: var(--leaf); }
   .row { display: flex; gap: 8px; margin-top: 12px; }
-  .row > * { flex: 1; min-width: 0; text-align: center; padding: 11px 8px; border-radius: 10px;
-    font-size: 14px; font-weight: 700; text-decoration: none; border: 0; cursor: pointer; }
-  .primary { background: var(--blue); color: #fff; }
-  .ghost { background: #eef1f5; color: var(--ink); }
-  .ghost:disabled { opacity: .4; }
+  .row button { flex: 1; min-width: 0; padding: 11px 8px; border: 0; border-radius: 10px;
+    background: #efe8dc; color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; }
+  .row button:active { background: var(--sun); }
 
-  .start { position: fixed; inset: 0; z-index: 20; background: var(--navy); color: #fff;
+  .start { position: fixed; inset: 0; z-index: 20; background: var(--night); color: #fff;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 16px; padding: 24px; text-align: center; }
-  .start h1 { margin: 0; font-size: 22px; line-height: 1.4; text-wrap: balance; }
-  .start p { margin: 0; font-size: 14px; line-height: 1.7; color: #c8d3e3; max-width: 22em; }
-  .start button { margin-top: 8px; background: var(--blue); color: #fff; border: 0; border-radius: 999px;
-    padding: 14px 32px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .start h1 { margin: 0; font-size: 24px; line-height: 1.4; text-wrap: balance; }
+  .start p { margin: 0; font-size: 14px; line-height: 1.7; color: #d4cbe6; max-width: 22em; }
+  .start button { margin-top: 8px; background: var(--coral); color: #fff; border: 0; border-radius: 999px;
+    padding: 14px 32px; font-size: 16px; font-weight: 800; cursor: pointer; }
   .err { color: #ffb4a8; }
 </style>
+
+<script>
+  // ---------- 猫のダンス ----------
+  AFRAME.registerComponent("dancer", {
+    schema: { bpm: { default: 112 } },
+    init: function () {
+      var D = Math.PI / 180;
+      this.rad = function (d) { return d * D; };
+      this.parts = null;
+      // しっぽ: 5節をつなげて、位相をずらして揺らす
+      var base = this.el.querySelector("#tailBase");
+      this.tail = [];
+      var parent = base;
+      for (var i = 0; i < 5; i++) {
+        var seg = document.createElement("a-entity");
+        var r = 0.024 - i * 0.003;
+        var cyl = document.createElement("a-cylinder");
+        cyl.setAttribute("radius", r);
+        cyl.setAttribute("height", 0.07);
+        cyl.setAttribute("position", "0 0.035 0");
+        cyl.setAttribute("color", i === 4 ? "#7a4a2a" : "#f2a04a");
+        seg.appendChild(cyl);
+        if (i < 4) {
+          var next = document.createElement("a-entity");
+          next.setAttribute("position", "0 0.07 0");
+          seg.appendChild(next);
+          parent.appendChild(seg);
+          this.tail.push(seg);
+          parent = next;
+        } else {
+          var tip = document.createElement("a-sphere");
+          tip.setAttribute("radius", r);
+          tip.setAttribute("position", "0 0.07 0");
+          tip.setAttribute("color", "#7a4a2a");
+          seg.appendChild(tip);
+          parent.appendChild(seg);
+          this.tail.push(seg);
+        }
+      }
+    },
+    grab: function () {
+      var el = this.el, ids = ["hips", "torso", "head", "legL", "legR", "armL", "armR", "handL", "handR"];
+      var p = {};
+      for (var i = 0; i < ids.length; i++) {
+        var n = el.querySelector("#" + ids[i]);
+        if (!n) return null;
+        p[ids[i]] = n.object3D;
+      }
+      return p;
+    },
+    tick: function (time) {
+      if (!this.parts) { this.parts = this.grab(); if (!this.parts) return; }
+      var P = this.parts, r = this.rad;
+      var t = time / 1000;
+      var p = t * 2 * Math.PI * this.data.bpm / 60;   // 1拍で 2π
+      var s = Math.sin(p / 2);                          // 2拍で左右1往復
+
+      // 全体: ゆっくり回って立体感を見せる
+      this.el.object3D.rotation.y = r(14 * Math.sin(t * 0.5));
+
+      // 腰: 弾み + 左右のスウェイ + ひねり
+      P.hips.position.y = 0.22 + 0.026 * Math.abs(Math.sin(p));
+      P.hips.rotation.z = r(9 * s);
+      P.hips.rotation.y = r(12 * Math.sin(p / 2 + 1.2));
+      // 上半身は逆方向に傾ける
+      P.torso.rotation.y = r(-18 * Math.sin(p / 2 + 1.2));
+      P.torso.rotation.z = r(-6 * s);
+
+      // 足: 左右交互に前へステップ
+      P.legL.rotation.x = r(-38 * Math.max(0, s));
+      P.legR.rotation.x = r(-38 * Math.max(0, -s));
+
+      // 腕: 交互に上げ下げ、手首でマラカスを振る
+      var u = 0.5 + 0.5 * Math.sin(p);
+      P.armL.rotation.z = -r(30 + 75 * u);
+      P.armR.rotation.z = r(30 + 75 * (1 - u));
+      P.armL.rotation.x = P.armR.rotation.x = r(-15);
+      P.handL.rotation.x = r(32 * Math.sin(p * 4));
+      P.handR.rotation.x = r(32 * Math.sin(p * 4 + 1.5));
+
+      // 頭: 首かしげ + うなずき
+      P.head.rotation.z = r(10 * Math.sin(p / 2 + 0.6));
+      P.head.rotation.x = r(6 * Math.sin(p));
+      P.head.rotation.y = r(10 * Math.sin(p / 2 + 2));
+
+      // しっぽ: 付け根から先へ波が伝わる
+      for (var i = 0; i < this.tail.length; i++) {
+        this.tail[i].rotation.z = r((i === 0 ? -38 : 0) + 20 * Math.sin(p - i * 0.8));
+      }
+    }
+  });
+</script>
 </head>
 <body>
 
 <div class="start" id="start">
-  <h1>日本橋交差点から<br>エムコスミックまでの道案内</h1>
-  <p>案内状の画像にスマホのカメラを向けると、徒歩ルートの動画が画像の上に表示されます。</p>
+  <h1>踊る猫が<br>画像から飛び出します</h1>
+  <p>案内状の画像にスマホのカメラを向けると、二足歩行の猫がサンバ風のリズムで踊りだします。音が出ます。</p>
   <button id="startBtn" type="button">カメラを起動する</button>
   <p class="err" id="err" hidden></p>
 </div>
 
-<div class="bar">日本橋交差点から株式会社エムコスミックへ</div>
+<div class="bar">ダンスキャット</div>
 
 <a-scene
   mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; maxTrack: 1"
-  color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights"
+  color-space="sRGB" renderer="colorManagement: true"
   vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
-  <a-assets>
-    <video id="route" src="./video.mp4" preload="auto" loop muted playsinline webkit-playsinline></video>
-  </a-assets>
-  <a-camera position="0 0 0" look-controls="enabled: false" cursor="fuse: false; rayOrigin: mouse"></a-camera>
+
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+  <a-light type="ambient" color="#ffffff" intensity="0.9"></a-light>
+  <a-light type="directional" color="#ffffff" intensity="1.1" position="0.6 1 1.2"></a-light>
+
+  <!-- 座標は画像の幅を 1 としたもの。猫は高さ約 0.7 -->
   <a-entity id="target" mindar-image-target="targetIndex: 0">
-    <!-- 画像の幅を 1 とした座標。動画は 16:9 -->
-    <a-video src="#route" width="0.96" height="0.54" position="0 0 0.01"></a-video>
+    <a-circle id="shadow" radius="0.2" color="#000" opacity="0.28" position="0 0 0.002" scale="1 0.6 1"></a-circle>
+
+    <a-entity id="placer" rotation="90 0 0" scale="0.9 0.9 0.9">
+      <a-entity id="cat" dancer="bpm: 112">
+
+        <!-- 脚 (付け根を軸に前へ振る) -->
+        <a-entity id="legL" position="-0.055 0.22 0">
+          <a-cylinder radius="0.04" height="0.17" position="0 -0.085 0" color="#f2a04a"></a-cylinder>
+          <a-sphere radius="0.045" position="0 -0.18 0.03" scale="1 0.6 1.5" color="#fff1dc"></a-sphere>
+        </a-entity>
+        <a-entity id="legR" position="0.055 0.22 0">
+          <a-cylinder radius="0.04" height="0.17" position="0 -0.085 0" color="#f2a04a"></a-cylinder>
+          <a-sphere radius="0.045" position="0 -0.18 0.03" scale="1 0.6 1.5" color="#fff1dc"></a-sphere>
+        </a-entity>
+
+        <!-- 腰から上 -->
+        <a-entity id="hips" position="0 0.22 0">
+          <a-sphere radius="0.12" position="0 0.1 0" scale="1 1.2 0.85" color="#f2a04a"></a-sphere>
+          <a-sphere radius="0.085" position="0 0.09 0.055" scale="1 1.25 0.6" color="#fff1dc"></a-sphere>
+          <a-torus radius="0.108" radius-tubular="0.013" position="0 0.03 0" rotation="90 0 0" scale="1 0.85 1"
+                   color="#e63946" segments-radial="8" segments-tubular="24"></a-torus>
+          <a-entity id="tailBase" position="0.08 0.02 -0.08"></a-entity>
+
+          <a-entity id="torso">
+            <!-- 頭 -->
+            <a-entity id="head" position="0 0.34 0">
+              <a-sphere radius="0.11" scale="1.1 1 1" color="#f2a04a"></a-sphere>
+              <!-- 耳 -->
+              <a-cone radius-bottom="0.04" radius-top="0" height="0.085" position="-0.085 0.08 0" rotation="0 0 15" color="#f2a04a"></a-cone>
+              <a-cone radius-bottom="0.04" radius-top="0" height="0.085" position="0.085 0.08 0" rotation="0 0 -15" color="#f2a04a"></a-cone>
+              <a-cone radius-bottom="0.024" radius-top="0" height="0.06" position="-0.085 0.076 0.012" rotation="0 0 15" color="#f48aa0"></a-cone>
+              <a-cone radius-bottom="0.024" radius-top="0" height="0.06" position="0.085 0.076 0.012" rotation="0 0 -15" color="#f48aa0"></a-cone>
+              <!-- 目 -->
+              <a-sphere radius="0.03" position="-0.045 0.02 0.092" scale="1 1.15 0.5" color="#ffffff"></a-sphere>
+              <a-sphere radius="0.03" position="0.045 0.02 0.092" scale="1 1.15 0.5" color="#ffffff"></a-sphere>
+              <a-sphere radius="0.018" position="-0.045 0.018 0.103" scale="1 1.2 0.5" color="#1b1b2a"></a-sphere>
+              <a-sphere radius="0.018" position="0.045 0.018 0.103" scale="1 1.2 0.5" color="#1b1b2a"></a-sphere>
+              <a-sphere radius="0.006" position="-0.04 0.027 0.109" color="#ffffff"></a-sphere>
+              <a-sphere radius="0.006" position="0.05 0.027 0.109" color="#ffffff"></a-sphere>
+              <!-- 鼻と口 -->
+              <a-sphere radius="0.014" position="0 -0.014 0.104" scale="1.3 0.9 0.8" color="#f48aa0"></a-sphere>
+              <a-torus radius="0.013" radius-tubular="0.003" arc="180" position="-0.013 -0.036 0.1" rotation="0 0 180" color="#5a2d1a"></a-torus>
+              <a-torus radius="0.013" radius-tubular="0.003" arc="180" position="0.013 -0.036 0.1" rotation="0 0 180" color="#5a2d1a"></a-torus>
+              <!-- ひげ -->
+              <a-cylinder radius="0.002" height="0.09" position="-0.085 -0.014 0.085" rotation="0 -20 80" color="#ffffff"></a-cylinder>
+              <a-cylinder radius="0.002" height="0.09" position="-0.085 -0.03 0.082" rotation="0 -20 100" color="#ffffff"></a-cylinder>
+              <a-cylinder radius="0.002" height="0.09" position="0.085 -0.014 0.085" rotation="0 20 -80" color="#ffffff"></a-cylinder>
+              <a-cylinder radius="0.002" height="0.09" position="0.085 -0.03 0.082" rotation="0 20 -100" color="#ffffff"></a-cylinder>
+              <!-- ソンブレロ -->
+              <a-entity position="0 0.098 0" rotation="0 0 10">
+                <a-cylinder radius="0.078" height="0.008" color="#e9c46a"></a-cylinder>
+                <a-cylinder radius="0.045" height="0.05" position="0 0.028 0" color="#e9c46a"></a-cylinder>
+                <a-cylinder radius="0.047" height="0.012" position="0 0.01 0" color="#e63946"></a-cylinder>
+              </a-entity>
+            </a-entity>
+
+            <!-- 腕とマラカス -->
+            <a-entity id="armL" position="-0.12 0.2 0">
+              <a-cylinder radius="0.026" height="0.15" position="0 -0.075 0" color="#f2a04a"></a-cylinder>
+              <a-entity id="handL" position="0 -0.16 0">
+                <a-sphere radius="0.034" color="#fff1dc"></a-sphere>
+                <a-cylinder radius="0.01" height="0.07" position="0 -0.05 0" color="#8a5a2b"></a-cylinder>
+                <a-sphere radius="0.05" position="0 -0.11 0" scale="1 1.2 1" color="#ffc83d"></a-sphere>
+                <a-torus radius="0.048" radius-tubular="0.006" position="0 -0.11 0" rotation="90 0 0" color="#e63946"></a-torus>
+              </a-entity>
+            </a-entity>
+            <a-entity id="armR" position="0.12 0.2 0">
+              <a-cylinder radius="0.026" height="0.15" position="0 -0.075 0" color="#f2a04a"></a-cylinder>
+              <a-entity id="handR" position="0 -0.16 0">
+                <a-sphere radius="0.034" color="#fff1dc"></a-sphere>
+                <a-cylinder radius="0.01" height="0.07" position="0 -0.05 0" color="#8a5a2b"></a-cylinder>
+                <a-sphere radius="0.05" position="0 -0.11 0" scale="1 1.2 1" color="#1fa37a"></a-sphere>
+                <a-torus radius="0.048" radius-tubular="0.006" position="0 -0.11 0" rotation="90 0 0" color="#ffc83d"></a-torus>
+              </a-entity>
+            </a-entity>
+          </a-entity>
+        </a-entity>
+
+      </a-entity>
+    </a-entity>
   </a-entity>
 </a-scene>
 
 <div class="sheet" id="sheet">
   <div class="status"><span class="dot"></span><span id="statusText">案内状の画像にカメラを向けてください</span></div>
-  <p class="addr">〒103-0026 東京都中央区日本橋兜町3-3 兜町平和ビル5階</p>
   <div class="row">
-    <button class="ghost" id="replay" type="button" disabled>もう一度見る</button>
-    <a class="primary" target="_blank" rel="noopener"
-       href="https://www.google.com/maps/search/?api=1&amp;query=%E6%9D%B1%E4%BA%AC%E9%83%BD%E4%B8%AD%E5%A4%AE%E5%8C%BA%E6%97%A5%E6%9C%AC%E6%A9%8B%E5%85%9C%E7%94%BA3-3">
-      地図を開く</a>
+    <button id="soundBtn" type="button">音: ON</button>
+    <button id="modeBtn" type="button">置き方: 画像の上に立つ</button>
   </div>
 </div>
 
 <script>
-  var video = document.getElementById("route");
-  var sheet = document.getElementById("sheet");
-  var statusText = document.getElementById("statusText");
-  var replay = document.getElementById("replay");
   var scene = document.querySelector("a-scene");
   var target = document.getElementById("target");
+  var sheet = document.getElementById("sheet");
+  var statusText = document.getElementById("statusText");
+  var placer = document.getElementById("placer");
+  var shadow = document.getElementById("shadow");
 
-  document.getElementById("startBtn").addEventListener("click", function () {
-    var err = document.getElementById("err");
-    err.hidden = true;
-    // iOS Safari では、ユーザー操作の中で一度 play() しておかないと動画が再生できない
-    video.play().then(function () { video.pause(); }).catch(function () {});
+  // ---------- 音楽(ブラウザ内で合成した 112 BPM のサンバ風ループ) ----------
+  var audio = { ctx: null, master: null, on: true, found: false, timer: null, next: 0, step: 0 };
+  var BPM = 112, SIXTEENTH = 60 / BPM / 4;
+
+  function noiseBuffer(ctx) {
+    var b = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return b;
+  }
+  function tone(type, f0, f1, t, dur, vol) {
+    var c = audio.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t);
+    if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(audio.master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function shaker(t, vol) {
+    var c = audio.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = audio.noise; f.type = "highpass"; f.frequency.value = 6000;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+    s.connect(f); f.connect(g); g.connect(audio.master); s.start(t); s.stop(t + 0.08);
+  }
+  var KICK = [0, 8], SURDO = [4, 12], TAMBO = [0, 3, 6, 10, 12, 14];
+  var BASS = { 0: 110, 6: 110, 8: 82.4, 14: 98 };
+  var MELODY = { 2: 440, 5: 523.3, 9: 587.3, 11: 523.3, 13: 659.3 };
+  function playStep(step, t) {
+    var k = step % 16;
+    if (KICK.indexOf(k) >= 0) tone("sine", 140, 45, t, 0.18, 0.9);
+    if (SURDO.indexOf(k) >= 0) tone("sine", 95, 70, t, 0.28, 0.7);
+    if (TAMBO.indexOf(k) >= 0) tone("square", k % 4 === 0 ? 880 : 660, 0, t, 0.05, 0.12);
+    shaker(t, k % 2 ? 0.35 : 0.16);
+    if (BASS[k]) tone("triangle", BASS[k], 0, t, 0.22, 0.55);
+    if (MELODY[k]) tone("triangle", MELODY[k], 0, t, 0.16, 0.22);
+  }
+  function schedule() {
+    var c = audio.ctx;
+    while (audio.next < c.currentTime + 0.12) {
+      playStep(audio.step, audio.next);
+      audio.next += SIXTEENTH; audio.step++;
+    }
+  }
+  function startAudio() {
+    if (audio.ctx) return;
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    audio.ctx = new C();
+    audio.master = audio.ctx.createGain();
+    audio.master.gain.value = 0;
+    audio.master.connect(audio.ctx.destination);
+    audio.noise = noiseBuffer(audio.ctx);
+    audio.next = audio.ctx.currentTime + 0.05;
+    audio.timer = setInterval(schedule, 25);
+    if (audio.ctx.state === "suspended") audio.ctx.resume();
+  }
+  function applyVolume() {
+    if (!audio.ctx) return;
+    audio.master.gain.setTargetAtTime(audio.on && audio.found ? 0.5 : 0, audio.ctx.currentTime, 0.05);
+  }
+
+  // ---------- 起動 ----------
+  var startBtn = document.getElementById("startBtn");
+  var errBox = document.getElementById("err");
+  var startScreen = document.getElementById("start");
+
+  function showError(msg) {
+    errBox.textContent = msg;
+    errBox.hidden = false;
+    startBtn.disabled = false;
+    startBtn.textContent = "もう一度試す";
+  }
+
+  function cameraMessage(e) {
+    var n = e && e.name;
+    if (n === "NotAllowedError" || n === "PermissionDeniedError")
+      return "カメラの使用が許可されていません。ブラウザまたは端末の設定でこのサイトのカメラを許可して、ページを再読み込みしてください。";
+    if (n === "NotFoundError" || n === "DevicesNotFoundError")
+      return "カメラが見つかりません。";
+    if (n === "NotReadableError" || n === "TrackStartError")
+      return "カメラを他のアプリが使用中です。他のアプリを閉じてからもう一度試してください。";
+    if (n === "SecurityError")
+      return "安全でない接続のためカメラを使えません。https:// で始まる URL で開いてください。";
+    return "カメラを起動できませんでした(" + (n || "不明なエラー") + ")。";
+  }
+
+  // 起動前に、原因になりやすい環境を確認して画面に出す
+  (function precheck() {
+    var notes = [];
+    if (!window.isSecureContext)
+      notes.push("このページは https:// で開かれていません。カメラは https:// の URL か localhost でしか使えません。");
+    if (/Line\/|FBAN|FBAV|Instagram|MicroMessenger|Twitter|KAKAOTALK/i.test(navigator.userAgent))
+      notes.push("アプリ内ブラウザではカメラが使えないことがあります。右上のメニューから Safari または Chrome で開いてください。");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+      notes.push("このブラウザはカメラ機能に対応していません。");
+    if (notes.length) { errBox.textContent = notes.join("\n"); errBox.style.whiteSpace = "pre-line"; errBox.hidden = false; }
+  })();
+
+  startBtn.addEventListener("click", function () {
+    errBox.hidden = true;
+    startAudio();   // 音はユーザー操作の中で開始する必要がある
+
     var system = scene.systems["mindar-image-system"];
-    var run = function () {
-      system.start().then(function () {
-        document.getElementById("start").hidden = true;
-      }).catch(function () {
-        err.textContent = "カメラを起動できませんでした。ブラウザのカメラ許可と、https で開いているかを確認してください。";
-        err.hidden = false;
+    if (!system) {
+      showError("AR の部品(A-Frame / MindAR)を読み込めていません。通信状況を確認して、ページを再読み込みしてください。");
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showError("カメラを使えない環境です。https:// の URL を、Safari または Chrome で開いてください。");
+      return;
+    }
+    startBtn.disabled = true;
+    startBtn.textContent = "起動中…";
+
+    // 先にカメラ許可だけ確認して、失敗した理由を正確に表示する
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(function (stream) {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      return fetch("./targets.mind", { method: "HEAD" }).then(function (res) {
+        if (!res.ok) throw { name: "MindMissing" };
       });
-    };
-    if (scene.hasLoaded) run(); else scene.addEventListener("loaded", run, { once: true });
+    }).then(function () {
+      var timer = setTimeout(function () {
+        showError("読み込みに時間がかかっています。通信状況を確認して、もう一度試してください。");
+      }, 30000);
+      scene.addEventListener("arReady", function () {
+        clearTimeout(timer);
+        startScreen.hidden = true;
+      }, { once: true });
+      scene.addEventListener("arError", function () {
+        clearTimeout(timer);
+        showError("AR を開始できませんでした。カメラの許可と、https:// で開いているかを確認してください。");
+      }, { once: true });
+      var go = function () {
+        try { system.start(); } catch (e) { clearTimeout(timer); showError("AR の開始に失敗しました。ページを再読み込みしてください。"); }
+      };
+      if (scene.hasLoaded) go(); else scene.addEventListener("loaded", go, { once: true });
+    }).catch(function (e) {
+      if (e && e.name === "MindMissing") showError("targets.mind が見つかりません。index.html と同じフォルダに置いてください。");
+      else showError(cameraMessage(e));
+    });
   });
 
   target.addEventListener("targetFound", function () {
     sheet.classList.add("found");
-    statusText.textContent = "画像を認識しました。ルートを再生中";
-    replay.disabled = false;
-    video.play().catch(function () {});
+    statusText.textContent = "画像を認識しました。猫が踊っています";
+    audio.found = true; applyVolume();
   });
   target.addEventListener("targetLost", function () {
     sheet.classList.remove("found");
     statusText.textContent = "案内状の画像にカメラを向けてください";
-    video.pause();
+    audio.found = false; applyVolume();
   });
-  replay.addEventListener("click", function () {
-    video.currentTime = 0;
-    video.play().catch(function () {});
+
+  document.getElementById("soundBtn").addEventListener("click", function () {
+    audio.on = !audio.on;
+    this.textContent = "音: " + (audio.on ? "ON" : "OFF");
+    applyVolume();
+  });
+
+  // 置き方: 机に置いた紙の上に立たせる / 壁のポスターに貼り付ける
+  var standing = true;
+  document.getElementById("modeBtn").addEventListener("click", function () {
+    standing = !standing;
+    if (standing) {
+      placer.setAttribute("rotation", "90 0 0");
+      placer.setAttribute("position", "0 0 0");
+      placer.setAttribute("scale", "0.9 0.9 0.9");
+      shadow.setAttribute("visible", "true");
+      this.textContent = "置き方: 画像の上に立つ";
+    } else {
+      placer.setAttribute("rotation", "0 0 0");
+      placer.setAttribute("position", "0 -0.3 0.03");
+      placer.setAttribute("scale", "0.85 0.85 0.85");
+      shadow.setAttribute("visible", "false");
+      this.textContent = "置き方: 画像に貼り付く";
+    }
   });
 </script>
 </body>
